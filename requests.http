@@ -1,0 +1,32 @@
+@baseUrl = http://localhost:3103
+
+### Health
+GET {{baseUrl}}/health
+
+### OpenAPI
+GET {{baseUrl}}/openapi.json
+
+### Servicios disponibles
+GET {{baseUrl}}/services
+
+### Profesionales
+GET {{baseUrl}}/professionals
+
+### Consultar disponibilidad UTC
+GET {{baseUrl}}/slots?date=2026-12-19&serviceId=style&professionalId=alex
+
+### Listar reservas e historial
+GET {{baseUrl}}/bookings
+
+### Crear reserva atómicamente
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+
+{
+  "customer": "Cliente Demo",
+  "serviceId": "style",
+  "professionalId": "alex",
+  "startAt": "2026-12-19T10:00:00Z"
+}
+
+# Ajusta las fechas a un día dentro de los próximos siete días UTC.
