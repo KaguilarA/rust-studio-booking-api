@@ -1,73 +1,8 @@
-use crate::error::ApiError;
-use chrono::{DateTime, Duration, NaiveDate, SecondsFormat, Timelike, Utc};
-use serde::{Deserialize, Serialize};
-
-#[derive(Clone, Debug, Serialize, sqlx::FromRow)]
-#[serde(rename_all = "camelCase")]
-pub struct Service {
-    pub id: String,
-    pub name: String,
-    pub minutes: i64,
-    pub price_cents: i64,
-}
-#[derive(Clone, Debug, Serialize, sqlx::FromRow)]
-pub struct Professional {
-    pub id: String,
-    pub name: String,
-}
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Booking {
-    pub id: String,
-    pub customer: String,
-    pub service_id: String,
-    pub professional_id: String,
-    pub start_at: String,
-    pub end_at: String,
-}
-#[derive(Debug, sqlx::FromRow)]
-pub struct BookingRow {
-    pub id: String,
-    pub customer: String,
-    pub service_id: String,
-    pub professional_id: String,
-    pub start_at: i64,
-    pub end_at: i64,
-}
-impl TryFrom<BookingRow> for Booking {
-    type Error = ApiError;
-    fn try_from(row: BookingRow) -> Result<Self, Self::Error> {
-        Ok(Self {
-            id: row.id,
-            customer: row.customer,
-            service_id: row.service_id,
-            professional_id: row.professional_id,
-            start_at: iso(row.start_at)?,
-            end_at: iso(row.end_at)?,
-        })
-    }
-}
-pub fn iso(timestamp: i64) -> Result<String, ApiError> {
-    DateTime::from_timestamp(timestamp, 0)
-        .map(|date| date.to_rfc3339_opts(SecondsFormat::Millis, true))
-        .ok_or_else(|| ApiError::validation("Invalid timestamp"))
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct BookingInput {
-    pub customer: String,
-    pub service_id: String,
-    pub professional_id: String,
-    pub start_at: String,
-}
-pub struct ValidatedBooking {
-    pub customer: String,
-    pub service_id: String,
-    pub professional_id: String,
-    pub start: i64,
-    pub end: i64,
-}
+use crate::{
+    errors::api_error::ApiError,
+    interfaces::booking::{input::BookingInput, validated::ValidatedBooking},
+};
+use chrono::{DateTime, Duration, NaiveDate, Timelike, Utc};
 
 impl BookingInput {
     pub fn validate(self, duration: i64, now: DateTime<Utc>) -> Result<ValidatedBooking, ApiError> {
@@ -117,23 +52,6 @@ pub fn validate_day(raw: &str, now: DateTime<Utc>) -> Result<NaiveDate, ApiError
         ));
     }
     Ok(date)
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SlotQuery {
-    pub date: String,
-    pub service_id: String,
-    pub professional_id: String,
-}
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct BookingQuery {
-    pub professional_id: Option<String>,
-    pub date: Option<String>,
-    pub limit: Option<i64>,
-    #[serde(default)]
-    pub offset: i64,
 }
 
 pub fn overlaps(start: i64, end: i64, existing_start: i64, existing_end: i64) -> bool {
